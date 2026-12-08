@@ -67,8 +67,11 @@ if (/perf/.test(location.search)) (function () {
   #veil.off #vstill { opacity: 0; }
   #veil::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: linear-gradient(to top, rgba(8,8,10,.8), rgba(8,8,10,0)); pointer-events: none; transition: opacity .25s ease; }
   #veil::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 110px; background: linear-gradient(to bottom, rgba(8,8,10,.75), rgba(8,8,10,0)); pointer-events: none; transition: opacity .25s ease; }   /* sombra atrás do idioma e do aviso de beta, que ficam sobre quadros claros */
-  .vsteps, #vpower, #vmsg, .vcorner { z-index: 1; transition: opacity .25s ease; }
-  #veil.off::before, #veil.off::after, #veil.off .vsteps, #veil.off #vpower, #veil.off #vmsg, #veil.off .vcorner { opacity: 0; }
+  .vtitle, .vsteps, #vpower, #vmsg, .vcorner { z-index: 1; transition: opacity .25s ease; }
+  #veil.off::before, #veil.off::after, #veil.off .vtitle, #veil.off .vsteps, #veil.off #vpower, #veil.off #vmsg, #veil.off .vcorner { opacity: 0; }
+  .vtitle { position: absolute; left: 20px; right: 20px; bottom: calc(50% + var(--rs) / 2 + 32px); text-align: center; text-wrap: balance; text-shadow: 0 0 6px #000, 0 2px 18px #000; }
+  .vtitle h1 { margin: 0; font-size: clamp(30px, 3.5vw, 44px); line-height: 1.05; font-weight: 700; letter-spacing: -.04em; }
+  .vtitle p { margin: 10px 0 0; font-size: clamp(15px, 1.4vw, 18px); line-height: 1.4; color: rgba(236,232,223,.8); }
   #veil.ready:not(.off) { cursor: pointer; }
   #vpower { position: absolute; left: 50%; top: 50%; width: var(--rs); height: var(--rs); margin: calc(var(--rs) / -2) 0 0 calc(var(--rs) / -2); padding: 0; border: 0; border-radius: 50%; background: transparent; color: #f6dc9a; cursor: inherit; -webkit-tap-highlight-color: transparent; }
   #vpower svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
@@ -88,7 +91,7 @@ if (/perf/.test(location.search)) (function () {
   .vsteps span { font-size: 13px; font-weight: 500; color: var(--ink-60); font-variant-numeric: tabular-nums; }
   .vsteps b { font-size: var(--fs); line-height: 1.2; font-weight: 500; letter-spacing: -.03em; white-space: nowrap; }   /* uma linha só por instrução: o tamanho (até 20px) encolhe com a largura da tela para a mais longa (português) caber na coluna */
   @media (max-aspect-ratio: 9/10), (max-width: 700px) { .vsteps { grid-template-columns: 1fr; gap: 0; bottom: calc(24px + env(safe-area-inset-bottom)); } .vsteps li { flex-direction: row; align-items: baseline; gap: 12px; padding: 10px 0; } .vsteps li:last-child { border-bottom: 1px solid var(--line); } .vsteps b { font-size: 16px; white-space: normal; text-wrap: balance; } }
-  @media (max-height: 460px) { #veil { --rs: 80px; } .vsteps { bottom: 12px; gap: 20px; } .vsteps li { padding-top: 8px; } .vsteps b { font-size: min(15px, var(--fs)); } #vmsg { font-size: 13px; top: calc(50% + var(--rs) / 2 + 12px); } }
+  @media (max-height: 460px) { #veil { --rs: 80px; } .vsteps { bottom: 12px; gap: 20px; } .vsteps li { padding-top: 8px; } .vsteps b { font-size: min(15px, var(--fs)); } #vmsg { font-size: 13px; top: calc(50% + var(--rs) / 2 + 12px); } .vtitle { bottom: calc(50% + var(--rs) / 2 + 12px); } .vtitle h1 { font-size: 22px; } .vtitle p { margin-top: 4px; font-size: 13px; } }
   @keyframes vpulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
   .vcorner { position: absolute; top: 10px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; cursor: default; }
   #lang { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-60); }
@@ -147,6 +150,7 @@ if (/perf/.test(location.search)) (function () {
 <div id="free"><b>câmera livre</b> · botão do meio move · Shift + botão do meio gira · rodinha aproxima · H volta ao início · F ou Esc sai<br><code class="xyz"></code></div>
 <div id="veil">
   <div id="vstill"></div>
+  <div class="vtitle"><h1 id="vtitle"></h1><p id="vsub"></p></div>
   <button id="vpower" type="button" aria-disabled="true">
     <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="46"/><circle class="fg" cx="50" cy="50" r="46"/></svg>
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6a7.75 7.75 0 1 0 10 0"/><path d="M12 4v8"/></svg>
@@ -170,8 +174,8 @@ if (/perf/.test(location.search)) (function () {
   const coarse = matchMedia('(pointer: coarse)').matches, ask = !!(D && typeof D.requestPermission === 'function') && coarse;
   // idioma: o que a pessoa escolheu antes; senão, o do navegador (português ou inglês)
   const TXT = {
-    pt: { loading: 'arrumando a bancada…', ready: 'oficina pronta', s1m: 'mova o mouse para olhar em volta', s1t: 'incline o celular para olhar em volta', s2m: 'clique nos objetos para conhecer os projetos', s2t: 'toque nos objetos para conhecer os projetos', s3m: 'clique no monitor para entrar no portfólio', s3t: 'toque no monitor para entrar no portfólio', gom: 'ligar o portfólio', got: 'ligar o portfólio', view: 'ver mais', next: 'próximo projeto', spin: 'arraste para girar', orbit: 'arraste para girar', back: 'voltar para a oficina', frame: 'Portfólio de Felipe Collucci', beta: 'site em beta · medimos o desempenho de forma anônima' },
-    en: { loading: 'setting up the workbench…', ready: 'workshop ready', s1m: 'move the mouse to look around', s1t: 'tilt your phone to look around', s2m: 'click the objects to explore the projects', s2t: 'tap the objects to explore the projects', s3m: 'click the monitor to enter the portfolio', s3t: 'tap the monitor to enter the portfolio', gom: 'turn on the portfolio', got: 'turn on the portfolio', view: 'see more', next: 'next project', spin: 'drag to rotate', orbit: 'drag to rotate', back: 'back to the workshop', frame: 'Felipe Collucci\'s portfolio', beta: 'beta site · we measure performance anonymously' },
+    pt: { title: 'Bem-vindo à minha oficina', sub: 'Um pouco dos meus projetos, em cima da bancada', loading: 'arrumando a bancada…', ready: 'oficina pronta', s1m: 'mova o mouse para olhar em volta', s1t: 'incline o celular para olhar em volta', s2m: 'clique nos objetos para conhecer os projetos', s2t: 'toque nos objetos para conhecer os projetos', s3m: 'clique no monitor para entrar no portfólio', s3t: 'toque no monitor para entrar no portfólio', gom: 'ligar o portfólio', got: 'ligar o portfólio', view: 'ver mais', next: 'próximo projeto', spin: 'arraste para girar', orbit: 'arraste para girar', back: 'voltar para a oficina', frame: 'Portfólio de Felipe Collucci', beta: 'site em beta · medimos o desempenho de forma anônima' },
+    en: { title: 'Welcome to my workshop', sub: 'A few of my projects, on the workbench', loading: 'setting up the workbench…', ready: 'workshop ready', s1m: 'move the mouse to look around', s1t: 'tilt your phone to look around', s2m: 'click the objects to explore the projects', s2t: 'tap the objects to explore the projects', s3m: 'click the monitor to enter the portfolio', s3t: 'tap the monitor to enter the portfolio', gom: 'turn on the portfolio', got: 'turn on the portfolio', view: 'see more', next: 'next project', spin: 'drag to rotate', orbit: 'drag to rotate', back: 'back to the workshop', frame: 'Felipe Collucci\'s portfolio', beta: 'beta site · we measure performance anonymously' },
   };
   let saved = null; try { saved = localStorage.getItem('lang'); } catch (e) {}
   const I = window.__i18n = { lang: saved === 'pt' || saved === 'en' ? saved : ((navigator.language || '').toLowerCase().startsWith('pt') ? 'pt' : 'en'), TXT, subs: [], t: (k) => TXT[I.lang][k], on: (fn) => I.subs.push(fn) };
@@ -180,6 +184,8 @@ if (/perf/.test(location.search)) (function () {
     document.documentElement.lang = I.lang === 'pt' ? 'pt-BR' : 'en';
     msg.textContent = btn.ariaLabel = veil.classList.contains('ready') ? L['go' + k] : L.loading;
     document.getElementById('vnote').textContent = L.beta;
+    document.getElementById('vtitle').textContent = L.title;
+    document.getElementById('vsub').textContent = L.sub;
     veil.querySelectorAll('[data-k]').forEach((el) => { const d = el.dataset.k; el.textContent = d === 'go' ? L['go' + k] : L[d + k]; });
     veil.querySelectorAll('#lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === I.lang)));
   };
